@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 // ── DADOS DO ESCRITÓRIO ──────────────────────────────────────────────
 // Troque os valores abaixo pelos dados reais antes de publicar.
-const WHATSAPP_NUMBER = "5500000000000"; // formato internacional, sem símbolos (ex: 5511999998888)
+const WHATSAPP_NUMBER = "081999999999"; // formato internacional, sem símbolos (ex: 5511999998888)
 const WHATSAPP_MSG = "Olá, Dr. João Cláudio. Gostaria de conversar sobre uma causa trabalhista.";
 const OFFICE_QUERY = "Avenida Paulista, 1000, São Paulo"; // endereço usado no mapa
 const OFFICE_LABEL = "Av. Exemplo, 1000 — Centro"; // endereço exibido na página
