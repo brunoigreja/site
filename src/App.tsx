@@ -42,6 +42,7 @@ function App() {
 
   const wa = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MSG)}`;
   const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(OFFICE_QUERY)}&output=embed`;
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(OFFICE_QUERY)}`;
 
   return (
     <div className="min-h-screen overflow-x-hidden">
@@ -305,15 +306,22 @@ function App() {
                 <div className="absolute -top-3 left-6 px-3 bg-background font-mono text-xs uppercase tracking-[0.3em] text-gold">
                   Localização
                 </div>
-                <div className="aspect-[4/3] w-full overflow-hidden rounded-sm">
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-sm">
                   <iframe
                     title="Mapa do escritório"
                     src={mapSrc}
                     width="100%"
                     height="100%"
-                    style={{ border: 0, filter: light ? "none" : "invert(0.92) hue-rotate(180deg) saturate(0.7)" }}
+                    style={{ border: 0, pointerEvents: "none", filter: light ? "none" : "invert(0.92) hue-rotate(180deg) saturate(0.7)" }}
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
+                  />
+                  <a
+                    href={directionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Abrir rota para o escritório no Google Maps"
+                    className="absolute inset-0"
                   />
                 </div>
               </div>
