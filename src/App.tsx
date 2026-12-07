@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
 
 // ── DADOS DO ESCRITÓRIO ──────────────────────────────────────────────
-// Troque os valores abaixo pelos dados reais antes de publicar.
-const WHATSAPP_NUMBER = "081999999999"; // formato internacional, sem símbolos (ex: 5511999998888)
+const WHATSAPP_NUMBER = "554799281885"; // formato internacional, sem símbolos
 const WHATSAPP_MSG = "Olá, Dr. João Cláudio. Gostaria de conversar sobre uma causa trabalhista.";
-const OFFICE_QUERY = "Avenida Paulista, 1000, São Paulo"; // endereço usado no mapa
-const OFFICE_LABEL = "Av. Exemplo, 1000 — Centro"; // endereço exibido na página
+const OFFICE_QUERY = "Avenida Oscar Barcelos, 625, Ed. Cleidi Ana, 2º Andar, Sala 11-A, Centro, Rio do Sul, SC, 89167-027";
+const OFFICE_LABEL = "Avenida Oscar Barcelos, nº 625, Ed. Cleidi Ana, 2º Andar, Sala 11-A, bairro Centro, Rio do Sul (SC), CEP: 89.167-027";
 
 const AREAS = [
   { n: "01", t: "Rescisão Indireta", d: "Quando o empregador descumpre obrigações, você pode sair com todos os direitos. Eu cuido da prova." },
