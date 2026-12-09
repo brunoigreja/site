@@ -1,18 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 // ── DADOS DO ESCRITÓRIO ──────────────────────────────────────────────
+const LEAD_ENDPOINT = "https://jcc-lead-flow.base44.app/api/public-routes/receber-lead";
 const WHATSAPP_NUMBER = "554799281885"; // formato internacional, sem símbolos
 const WHATSAPP_MSG = "Olá, Dr. João Cláudio. Gostaria de conversar sobre uma causa trabalhista.";
 const OFFICE_QUERY = "Avenida Oscar Barcelos, 625, Ed. Cleidi Ana, 2º Andar, Sala 11-A, Centro, Rio do Sul, SC, 89167-027";
 const OFFICE_LABEL = "Avenida Oscar Barcelos, nº 625, Ed. Cleidi Ana, 2º Andar, Sala 11-A, bairro Centro, Rio do Sul (SC), CEP: 89.167-027";
 
 const AREAS = [
-  { n: "01", t: "Rescisão Indireta", d: "Quando o empregador descumpre obrigações, você pode sair com todos os direitos. Eu cuido da prova." },
-  { n: "02", t: "Horas Extras & Banco", d: "Jornada além do contrato? Calculamos o que é seu, com perícia e jurisprudência atualizada." },
-  { n: "03", t: "Assédio Moral", d: "Dano à dignidade tem reparação. Conduzo o caso com sigilo e firmeza." },
-  { n: "04", t: "Acidente de Trabalho", d: "Estabilidade, indenização e pensão. Ação contra empresa e revisão de benefícios INSS." },
-  { n: "05", t: "Reconhecimento de Vínculo", d: "PJ disfarçado, informalidade, terceirização ilícita — comprovo a relação real." },
-  { n: "06", t: "Verbas Rescisórias", d: "Demissão sem pagamento correto? Reaver FGTS, multa, aviso e saldo." },
+  { n: "01", t: "Rescisão Indireta", d: "Quando o empregador comete falta grave, a lei permite que você encerre o contrato sem abrir mão das verbas de uma dispensa sem justa causa." },
+  { n: "02", t: "Horas Extras & Banco", d: "Trabalhou além da jornada e não recebeu, ou o banco de horas nunca fechou? Apuro o que é devido com cálculo técnico e jurisprudência atualizada." },
+  { n: "03", t: "Assédio Moral", d: "Humilhação, perseguição e cobrança abusiva ferem a dignidade, e a lei assegura reparação." },
+  { n: "04", t: "Acidente de Trabalho", d: "Acidente ou doença ocupacional pode gerar estabilidade, indenização e pensão mensal. Atuo na ação contra a empresa e na revisão do benefício junto ao INSS." },
+  { n: "05", t: "Reconhecimento de Vínculo", d: "PJ de fachada, trabalho sem registro, terceirização fraudulenta: quando a realidade é de emprego, busco o reconhecimento do vínculo." },
+  { n: "06", t: "Verbas Rescisórias", d: "Rescisão paga a menor ou fora do prazo? Confiro o cálculo e cobro a diferença, do aviso-prévio ao FGTS com a multa de 40%." },
 ];
 
 const NUMBERS = [
@@ -23,14 +24,17 @@ const NUMBERS = [
 ];
 
 const METODO = [
-  { t: "Escuta", d: "Conversa inicial sem custo. Você conta a história, eu pergunto o que importa." },
-  { t: "Diagnóstico", d: "Análise documental e jurídica honesta. Se não há causa, eu falo." },
-  { t: "Estratégia", d: "Definimos juntos: acordo extrajudicial, ação trabalhista, defesa ou negociação." },
-  { t: "Execução", d: "Você acompanha cada passo por canal direto comigo — não com estagiário." },
+  { t: "Atendimento", d: "onversa inicial sem custo. Você narra os fatos a serem explorados na sua ação." },
+  { t: "Diagnóstico", d: "Análise documental e jurídica. Se não há possibilidade de êxito, seguimos com o processo." },
+  { t: "Estratégia", d: "Definimos juntos: acordo extrajudicial, negociação, ação trabalhista ou defesa." },
+  { t: "Execução", d: "Ajuízo a ação e conduzo o processo até o fim. Você acompanha cada etapa por um canal direto comigo." },
 ];
 
 function App() {
   const [light, setLight] = useState(false);
+  const [lead, setLead] = useState({ nome: "", whatsapp: "", area: "" });
+  const [sendingLead, setSendingLead] = useState(false);
+  const [leadFeedback, setLeadFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle("light", light);
@@ -43,6 +47,52 @@ function App() {
   const wa = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MSG)}`;
   const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(OFFICE_QUERY)}&output=embed`;
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(OFFICE_QUERY)}`;
+
+  const handleLeadSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const payload = {
+      nome: lead.nome.trim(),
+      whatsapp: lead.whatsapp.trim(),
+      area: lead.area,
+    };
+
+    if (!payload.nome || !payload.whatsapp || !payload.area) {
+      setLeadFeedback({ type: "error", message: "Preencha seu nome, WhatsApp e área de interesse." });
+      return;
+    }
+
+    setSendingLead(true);
+    setLeadFeedback(null);
+
+    try {
+      const response = await fetch(LEAD_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const result: unknown = await response.json();
+      const registered =
+        response.status === 201 &&
+        typeof result === "object" &&
+        result !== null &&
+        "sucesso" in result &&
+        result.sucesso === true;
+
+      if (!response.ok || !registered) {
+        throw new Error("O envio não foi confirmado pelo servidor.");
+      }
+
+      setLead({ nome: "", whatsapp: "", area: "" });
+      setLeadFeedback({ type: "success", message: "Lead registrado. Entraremos em contato em breve." });
+    } catch {
+      setLeadFeedback({
+        type: "error",
+        message: "Não foi possível enviar seus dados agora. Tente novamente ou fale conosco pelo WhatsApp.",
+      });
+    } finally {
+      setSendingLead(false);
+    }
+  };
 
   return (
     <div className="min-h-screen overflow-x-hidden">
@@ -96,7 +146,7 @@ function App() {
             <div className="mt-12 grid grid-cols-12 gap-6 items-end">
               <p className="col-span-12 md:col-span-6 text-base sm:text-lg text-muted-foreground leading-relaxed border-l-2 border-gold pl-5">
                 <span className="text-gold font-mono text-xs uppercase tracking-widest block mb-2">Manifesto</span>
-                Sou <strong className="text-foreground">João Cláudio Corrêa</strong>, advogado trabalhista há mais de uma década. Não faço promessa de milagre — faço estratégia, prova e presença. Cada causa é tratada como se fosse a única.
+                Sou <strong className="text-foreground">João Cláudio Corrêa</strong>, advogado trabalhista há mais de uma década dedico-me exclusivamente ao Direito do Trabalho. Não prometo resultados; comprometo-me com o que está ao meu alcance: estratégia bem definida, prova bem construída e presença em cada etapa do processo.
               </p>
 
               <div className="col-span-12 md:col-span-6 flex flex-col sm:flex-row gap-3 md:justify-end">
@@ -240,19 +290,86 @@ function App() {
         </div>
       </section>
 
-      {/* DEPOIMENTO */}
-      <section className="py-24 bg-noir grain border-y border-border">
-        <div className="max-w-4xl mx-auto px-5 sm:px-8 text-center">
-          <span className="font-display text-6xl text-gold leading-none">"</span>
-          <blockquote className="font-display text-2xl sm:text-3xl italic leading-snug mt-2">
-            Fui demitida grávida, achei que tinha perdido tudo. O Dr. João recolocou minha vida no eixo em quatro
-            meses — com humanidade que eu não esperava de um advogado.
-          </blockquote>
-          <div className="mt-8 flex items-center justify-center gap-3 text-xs uppercase tracking-[0.3em] text-muted-foreground">
-            <span className="h-px w-10 bg-gold" />
-            Mariana R., ex-cliente
-            <span className="h-px w-10 bg-gold" />
+      {/* FORMULÁRIO DE CAPTAÇÃO */}
+      <section className="py-24 sm:py-32 bg-noir grain border-y border-border">
+        <div className="max-w-4xl mx-auto px-5 sm:px-8">
+          <div className="text-center mb-12">
+            <span className="font-mono text-xs uppercase tracking-[0.4em] text-gold">§ Primeiro contato</span>
+            <h2 className="font-display text-5xl sm:text-6xl mt-4">
+              Conte como podemos <em className="text-gold not-italic">ajudar.</em>
+            </h2>
+            <p className="text-muted-foreground mt-5 max-w-2xl mx-auto">
+              Preencha seus dados e nossa equipe entrará em contato para entender seu caso.
+            </p>
           </div>
+
+          <form onSubmit={handleLeadSubmit} className="grid sm:grid-cols-2 gap-5">
+            <div>
+              <label htmlFor="lead-name" className="block text-xs uppercase tracking-[0.2em] text-muted-foreground mb-2">
+                Nome
+              </label>
+              <input
+                id="lead-name"
+                name="nome"
+                autoComplete="name"
+                required
+                value={lead.nome}
+                onChange={(event) => setLead({ ...lead, nome: event.target.value })}
+                className="w-full h-12 rounded-sm border border-border bg-background/70 px-4 text-foreground outline-none focus:border-gold"
+                placeholder="Seu nome completo"
+              />
+            </div>
+            <div>
+              <label htmlFor="lead-whatsapp" className="block text-xs uppercase tracking-[0.2em] text-muted-foreground mb-2">
+                WhatsApp
+              </label>
+              <input
+                id="lead-whatsapp"
+                name="whatsapp"
+                type="tel"
+                autoComplete="tel"
+                required
+                value={lead.whatsapp}
+                onChange={(event) => setLead({ ...lead, whatsapp: event.target.value })}
+                className="w-full h-12 rounded-sm border border-border bg-background/70 px-4 text-foreground outline-none focus:border-gold"
+                placeholder="(00) 00000-0000"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="lead-area" className="block text-xs uppercase tracking-[0.2em] text-muted-foreground mb-2">
+                Área de interesse
+              </label>
+              <select
+                id="lead-area"
+                name="area"
+                required
+                value={lead.area}
+                onChange={(event) => setLead({ ...lead, area: event.target.value })}
+                className="w-full h-12 rounded-sm border border-border bg-background/70 px-4 text-foreground outline-none focus:border-gold"
+              >
+                <option value="" disabled>Selecione uma área</option>
+                {AREAS.map(({ t }) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4">
+              <button
+                type="submit"
+                disabled={sendingLead}
+                className="inline-flex items-center justify-center gap-3 px-7 h-14 rounded-full bg-gold-gradient text-primary-foreground font-medium shadow-gold hover:scale-[1.02] active:scale-[0.98] transition disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {sendingLead ? "Enviando..." : "Solicitar contato"}
+                {!sendingLead && <span aria-hidden>→</span>}
+              </button>
+              {leadFeedback && (
+                <p
+                  role={leadFeedback.type === "error" ? "alert" : "status"}
+                  className={leadFeedback.type === "success" ? "text-sm text-gold" : "text-sm text-red-400"}
+                >
+                  {leadFeedback.message}
+                </p>
+              )}
+            </div>
+          </form>
         </div>
       </section>
 
