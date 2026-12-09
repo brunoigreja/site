@@ -125,7 +125,7 @@ function App() {
           <div className="hidden lg:flex col-span-1 flex-col items-center gap-6">
             <div className="vline w-px flex-1" />
             <span className="text-[10px] uppercase tracking-[0.5em] text-muted-foreground [writing-mode:vertical-rl] rotate-180">
-              OAB · Direito do Trabalho · Desde 2014
+              OAB · Desde 2008 atuando no Direito do Trabalho
             </span>
             <div className="vline w-px flex-1" />
           </div>
