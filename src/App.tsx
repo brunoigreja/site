@@ -32,7 +32,7 @@ const METODO = [
 
 function App() {
   const [light, setLight] = useState(false);
-  const [lead, setLead] = useState({ nome: "", whatsapp: "", area: "" });
+  const [lead, setLead] = useState({ nome: "", whatsapp: "", area_direito: "", resumo_caso: "" });
   const [sendingLead, setSendingLead] = useState(false);
   const [leadFeedback, setLeadFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
@@ -52,12 +52,18 @@ function App() {
     event.preventDefault();
     const payload = {
       nome: lead.nome.trim(),
-      whatsapp: lead.whatsapp.trim(),
-      area: lead.area,
+      whatsapp: lead.whatsapp.replace(/\D/g, ""),
+      area_direito: lead.area_direito,
+      resumo_caso: lead.resumo_caso.trim(),
     };
 
-    if (!payload.nome || !payload.whatsapp || !payload.area) {
+    if (!payload.nome || !payload.whatsapp || !payload.area_direito) {
       setLeadFeedback({ type: "error", message: "Preencha seu nome, WhatsApp e área de interesse." });
+      return;
+    }
+
+    if (payload.whatsapp.length < 10) {
+      setLeadFeedback({ type: "error", message: "Informe o WhatsApp com DDD e pelo menos 10 números." });
       return;
     }
 
@@ -70,7 +76,19 @@ function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const result: unknown = await response.json();
+      let result: unknown = null;
+      try {
+        result = await response.json();
+      } catch {
+        // A resposta pode não conter JSON, por exemplo em um erro do servidor.
+      }
+      const serverMessage =
+        typeof result === "object" &&
+        result !== null &&
+        "mensagem" in result &&
+        typeof result.mensagem === "string"
+          ? result.mensagem
+          : null;
       const registered =
         response.status === 201 &&
         typeof result === "object" &&
@@ -79,15 +97,20 @@ function App() {
         result.sucesso === true;
 
       if (!response.ok || !registered) {
-        throw new Error("O envio não foi confirmado pelo servidor.");
+        throw new Error(serverMessage ?? `A API não confirmou o cadastro (HTTP ${response.status}).`);
       }
 
-      setLead({ nome: "", whatsapp: "", area: "" });
+      setLead({ nome: "", whatsapp: "", area_direito: "", resumo_caso: "" });
       setLeadFeedback({ type: "success", message: "Lead registrado. Entraremos em contato em breve." });
-    } catch {
+    } catch (error) {
       setLeadFeedback({
         type: "error",
-        message: "Não foi possível enviar seus dados agora. Tente novamente ou fale conosco pelo WhatsApp.",
+        message:
+          error instanceof TypeError
+            ? "Não foi possível conectar à API. Verifique sua conexão e a liberação de CORS para este domínio."
+            : error instanceof Error
+              ? error.message
+              : "Ocorreu um erro inesperado ao enviar. Tente novamente ou fale conosco pelo WhatsApp.",
       });
     } finally {
       setSendingLead(false);
@@ -313,6 +336,7 @@ function App() {
                 name="nome"
                 autoComplete="name"
                 required
+                maxLength={160}
                 value={lead.nome}
                 onChange={(event) => setLead({ ...lead, nome: event.target.value })}
                 className="w-full h-12 rounded-sm border border-border bg-background/70 px-4 text-foreground outline-none focus:border-gold"
@@ -328,6 +352,7 @@ function App() {
                 name="whatsapp"
                 type="tel"
                 autoComplete="tel"
+                inputMode="numeric"
                 required
                 value={lead.whatsapp}
                 onChange={(event) => setLead({ ...lead, whatsapp: event.target.value })}
@@ -341,15 +366,32 @@ function App() {
               </label>
               <select
                 id="lead-area"
-                name="area"
+                name="area_direito"
                 required
-                value={lead.area}
-                onChange={(event) => setLead({ ...lead, area: event.target.value })}
+                value={lead.area_direito}
+                onChange={(event) => setLead({ ...lead, area_direito: event.target.value })}
                 className="w-full h-12 rounded-sm border border-border bg-background/70 px-4 text-foreground outline-none focus:border-gold"
               >
                 <option value="" disabled>Selecione uma área</option>
-                {AREAS.map(({ t }) => <option key={t} value={t}>{t}</option>)}
+                {["Trabalhista", "Cível", "Previdenciário", "Família", "Empresarial", "Outro"].map((area) => (
+                  <option key={area} value={area}>{area}</option>
+                ))}
               </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="lead-summary" className="block text-xs uppercase tracking-[0.2em] text-muted-foreground mb-2">
+                Resumo do caso <span className="normal-case tracking-normal">(opcional)</span>
+              </label>
+              <textarea
+                id="lead-summary"
+                name="resumo_caso"
+                maxLength={5000}
+                rows={4}
+                value={lead.resumo_caso}
+                onChange={(event) => setLead({ ...lead, resumo_caso: event.target.value })}
+                className="w-full rounded-sm border border-border bg-background/70 px-4 py-3 text-foreground outline-none focus:border-gold"
+                placeholder="Conte brevemente o que aconteceu"
+              />
             </div>
             <div className="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4">
               <button
